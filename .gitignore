@@ -1,5 +1,6 @@
 # Test workbench: private photos, never commit
 /images_input/
+/images_input_sorted/
 /images_output/
 
 # Build and environment
@@ -11,3 +12,6 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 /vendor/
+
+# Local notes
+/tool_capabilities.md
