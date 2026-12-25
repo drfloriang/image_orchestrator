@@ -5,7 +5,7 @@ duplicates and converts them to one format. It runs entirely on your Windows PC;
 
 ## Use
 
-Double-click `dist\ImageOrchestrator.exe`. Choose an input folder and press **Rearrange images**.
+Double-click `dist\ImageOrchestrator.exe`. Choose an input folder and press **Convert images**.
 The executable is not signed, so Windows SmartScreen may ask for confirmation the first time.
 
 - **Input folder:** may only contain images (JPEG, PNG, TIFF, WebP, HEIC, AVIF, BMP, GIF). Other files are

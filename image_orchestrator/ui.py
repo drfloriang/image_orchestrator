@@ -100,7 +100,7 @@ class App(ttk.Frame):
         self.open_button.grid(row=8, column=0, columnspan=3, sticky="e")
         self.start_button = tk.Button(
             self,
-            text="Rearrange images",
+            text="Convert images",
             command=self._start,
             font=("Segoe UI", 15, "bold"),
             fg="white",
