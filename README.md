@@ -1,11 +1,13 @@
 # Image Orchestrator
 ![Photos sorted into chronological order](docs/cover.png)
 
+Did you ever have the problem, that images or videos taken from different devices like camera and smartphone, are not sorted in chronological order? For example, if you want to create slideshows, cut videos, or just tidy up your photos? Then this might just be the tool helper you have been looking for.
+
 Sorts a folder of photos and videos by the time they were taken, renames them in one joint order (`image_1.jpg`,
 `image_2.mp4`, ...), removes duplicates and converts photos and videos to one format each. It runs entirely on your
-Windows PC; nothing is uploaded.
+Windows PC; everything works offline.
 
-## Use
+## Simple use
 
 Double-click `dist\ImageOrchestrator.exe`. Choose an input folder and press **Convert images and videos**.
 The executable is not signed, so Windows SmartScreen may ask for confirmation the first time.
