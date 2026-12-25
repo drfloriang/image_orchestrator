@@ -9,8 +9,10 @@ Windows PC; everything works offline.
 
 ## Simple use
 
-Double-click `dist\ImageOrchestrator.exe`. Choose an input folder and press **Convert images and videos**.
-The executable is not signed, so Windows SmartScreen may ask for confirmation the first time.
+[Download ImageOrchestrator.exe](https://github.com/drfloriang/image_orchestrator/releases/latest/download/ImageOrchestrator.exe)
+and double-click it; nothing needs to be installed. Choose an input folder and press **Convert images and videos**.
+The executable is not signed, so Windows SmartScreen may show a warning the first time. Click **More info** and then
+**Run anyway** to start it.
 
 - **Input folder:** may only contain images (JPEG, PNG, TIFF, WebP, HEIC, AVIF, BMP, GIF) and videos (MP4, MOV,
   3GP, MKV, WebM, AVI, WMV, MPEG, MTS/TS, FLV, OGV); only one of the two kinds is fine. Other files are listed and
