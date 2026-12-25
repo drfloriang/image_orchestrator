@@ -26,10 +26,6 @@ def target_extension(target: str) -> str:
     return EXTENSIONS[target.upper()]
 
 
-def needs_conversion(source_format: str, target: str | None) -> bool:
-    return target is not None and EXTENSIONS[source_format] != target_extension(target)
-
-
 def _exif_bytes(im: Image.Image, target: str) -> bytes:
     exif = im.getexif()
     for tag in (TIFF_LAYOUT_TAGS | {ORIENTATION}) & set(exif):

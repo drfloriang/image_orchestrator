@@ -1,11 +1,12 @@
 """Drives the real window (briefly visible)."""
 
+import subprocess
 import time
 
 import pytest
 from PIL import Image
 
-from image_orchestrator import ui
+from image_orchestrator import ui, video
 
 
 @pytest.fixture
@@ -38,10 +39,17 @@ def test_refuses_then_accepts_and_runs(window, tmp_path):
     assert app.output_var.get() == str(tmp_path / "in_sorted")
 
     (src / "video.mp4").unlink()
+    ffmpeg = video._tool("ffmpeg")
+    clip = ["-f", "lavfi", "-i", "testsrc2=s=64x48:d=1", "-c:v", "mpeg4", str(src / "clip.avi")]
+    subprocess.run([ffmpeg, "-v", "error", *clip], check=True)
     app._schedule_scan(0)
     wait(root, lambda: app.input_ok)
     assert app.start_button["state"] == "normal"
+    assert app.status["text"] == "✓ 1 image and 1 video found"
+    app.video_var.set(False)
+    assert app._read_options().video_target is None
+    app.video_var.set(True)
     app.start_button.invoke()
     wait(root, lambda: app.last_output)
-    assert (tmp_path / "in_sorted" / "image_1.jpg").exists()
-    assert len(app.table.get_children()) == 1
+    assert {p.name for p in (tmp_path / "in_sorted").iterdir()} == {"image_1.jpg", "image_2.mp4"}
+    assert len(app.table.get_children()) == 2

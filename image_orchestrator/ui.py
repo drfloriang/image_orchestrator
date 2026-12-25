@@ -7,12 +7,17 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from . import video
 from .convert import TARGETS
 from .run import Options, Result, RunError, check_options, default_output, run
 from .scan import ScanResult, scan
 
 RED, GREEN, GREY = "#b3261e", "#1b6e3c", "#5f6368"
 ACCENT, ACCENT_ACTIVE, DISABLED = "#1a5fb4", "#174f95", "#c4c8cd"
+
+
+def count(number: int, noun: str) -> str:
+    return f"{number} {noun}" + "s" * (number != 1)
 
 
 class App(ttk.Frame):
@@ -24,6 +29,7 @@ class App(ttk.Frame):
         self.scan_timer = None
         self.input_ok = False
         self.running = False
+        self.worker: threading.Thread | None = None
         self.output_edited = False
         self.last_output: Path | None = None
 
@@ -33,6 +39,7 @@ class App(ttk.Frame):
         self.dedupe_var = tk.BooleanVar(value=True)
         self.convert_var = tk.BooleanVar(value=True)
         self.format_var = tk.StringVar(value="JPEG")
+        self.video_var = tk.BooleanVar(value=True)
 
         self._build()
         self.input_var.trace_add("write", lambda *_: self._input_changed())
@@ -58,7 +65,7 @@ class App(ttk.Frame):
         output_entry.bind("<KeyRelease>", self._output_typed)
         ttk.Button(self, text="Browse ...", command=self._browse_output).grid(row=2, column=2)
 
-        ttk.Label(self, text="Image name").grid(row=3, column=0, sticky="w", pady=4)
+        ttk.Label(self, text="File name").grid(row=3, column=0, sticky="w", pady=4)
         naming = ttk.Frame(self)
         naming.grid(row=3, column=1, columnspan=2, sticky="w", padx=8)
         ttk.Entry(naming, textvariable=self.prefix_var, width=20).pack(side="left")
@@ -74,6 +81,9 @@ class App(ttk.Frame):
             tasks, textvariable=self.format_var, values=list(TARGETS), width=8, state="readonly"
         )
         self.format_box.pack(side="left")
+        ttk.Checkbutton(tasks, text="Convert all videos to MP4", variable=self.video_var).pack(
+            side="left", padx=(24, 0)
+        )
 
         self.progress = ttk.Progressbar(self)
         self.progress.grid(row=5, column=0, columnspan=3, sticky="ew", pady=(12, 2))
@@ -100,7 +110,7 @@ class App(ttk.Frame):
         self.open_button.grid(row=8, column=0, columnspan=3, sticky="e")
         self.start_button = tk.Button(
             self,
-            text="Convert images",
+            text="Convert images and videos",
             command=self._start,
             font=("Segoe UI", 15, "bold"),
             fg="white",
@@ -178,15 +188,17 @@ class App(ttk.Frame):
             names = ", ".join(p.name for p in result.invalid[:8])
             more = f" and {len(result.invalid) - 8} more" if len(result.invalid) > 8 else ""
             self.status.configure(
-                text=f"⚠ This folder cannot be used: it contains files that are not images: {names}{more}. "
+                text=f"⚠ This folder cannot be used: it contains files that are neither photos nor videos: {names}{more}. "
                 "Remove them; the folder is checked again when you return to this window.",
                 fg=RED,
             )
-        elif not result.images:
-            self.status.configure(text="⚠ This folder contains no images.", fg=RED)
+        elif not result.ok:
+            self.status.configure(text="⚠ This folder contains no photos or videos.", fg=RED)
         else:
             self.input_ok = True
-            self.status.configure(text=f"✓ {len(result.images)} images found", fg=GREEN)
+            kinds = [(len(result.images), "image"), (len(result.videos), "video")]
+            found = " and ".join(count(n, noun) for n, noun in kinds if n)
+            self.status.configure(text=f"✓ {found} found", fg=GREEN)
         self._refresh()
 
     def window_focused(self, event) -> None:
@@ -207,6 +219,7 @@ class App(ttk.Frame):
             prefix=self.prefix_var.get(),
             deduplicate=self.dedupe_var.get(),
             target=self.format_var.get() if self.convert_var.get() else None,
+            video_target="MP4" if self.video_var.get() else None,
         )
 
     def _start(self) -> None:
@@ -227,9 +240,10 @@ class App(ttk.Frame):
             except Exception as error:  # shown to the user, whatever it is
                 self.events.put(("failed", error))
 
-        threading.Thread(target=work, daemon=True).start()
+        self.worker = threading.Thread(target=work, daemon=True)
+        self.worker.start()
 
-    def _progress(self, done: int, total: int, text: str) -> None:
+    def _progress(self, done: float, total: int, text: str) -> None:
         self.progress.configure(maximum=total, value=done)
         self.message.configure(text=text, fg=GREY)
 
@@ -262,7 +276,7 @@ class App(ttk.Frame):
         duplicates = sum(len(i.duplicates) for i in items)
         undated = sum(not i.taken.reliable for i in items)
         failed = sum(i.failed for i in items)
-        parts = [f"Done: {len(items)} images added, {duplicates} duplicates left out."]
+        parts = [f"Done: {count(len(items), 'file')} added, {count(duplicates, 'duplicate')} left out."]
         if result.skipped:
             parts.append(f"{len(result.skipped)} were already in the output folder.")
         if undated:
@@ -320,5 +334,9 @@ def create_window() -> tuple[tk.Tk, App]:
 
 
 def main() -> None:
-    root, _ = create_window()
+    root, app = create_window()
     root.mainloop()
+    # Closed during a run: stop FFmpeg and let the run remove its unfinished files.
+    video.stop_all()
+    if app.worker:
+        app.worker.join()

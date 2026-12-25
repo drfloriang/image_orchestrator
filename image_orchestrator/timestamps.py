@@ -1,4 +1,4 @@
-"""Work out when an image was taken, as a point in time comparable across time zones."""
+"""Work out when a photo or video was taken, as a point in time comparable across time zones."""
 
 import re
 from dataclasses import dataclass
@@ -7,6 +7,8 @@ from enum import IntEnum
 from pathlib import Path
 
 from PIL import Image
+
+from .video import Video
 
 EXIF_IFD, GPS_IFD = 0x8769, 0x8825
 # (date tag, offset tag, sub-second tag): original, digitized
@@ -24,8 +26,11 @@ class Source(IntEnum):
     EXIF_OFFSET = 1
     GPS = 2
     EXIF_ASSUMED_ZONE = 3
-    FILENAME = 4
-    FILE_MODIFIED = 5
+    VIDEO_OFFSET = 4
+    VIDEO_UTC = 5
+    VIDEO_ASSUMED_ZONE = 6
+    FILENAME = 7
+    FILE_MODIFIED = 8
 
     @property
     def label(self) -> str:
@@ -33,19 +38,26 @@ class Source(IntEnum):
             1: "EXIF with time zone",
             2: "EXIF + GPS time",
             3: "EXIF, Windows time zone",
-            4: "File name",
-            5: "File modified date",
+            4: "Video with time zone",
+            5: "Video, UTC",
+            6: "Video, Windows time zone",
+            7: "File name",
+            8: "File modified date",
         }[self.value]
 
 
 @dataclass(frozen=True)
 class Taken:
-    when: datetime  # always timezone-aware, in the local zone of the photo where known
+    when: datetime  # always timezone-aware, in the local zone of the recording where known
     source: Source
 
     @property
     def reliable(self) -> bool:
         return self.source is not Source.FILE_MODIFIED
+
+    @property
+    def from_video(self) -> bool:
+        return self.source in {Source.VIDEO_OFFSET, Source.VIDEO_UTC, Source.VIDEO_ASSUMED_ZONE}
 
 
 def _text(value) -> str:
@@ -135,6 +147,30 @@ def read_taken(path: Path) -> Taken:
             return Taken(local.replace(tzinfo=offset), Source.GPS)
     if local:
         return Taken(local.astimezone(), Source.EXIF_ASSUMED_ZONE)
+    return _from_file(path)
+
+
+def parse_video_date(value: str | None) -> datetime | None:
+    """Parse a date from a video's metadata; unset clocks (1904, 1970) give None."""
+    try:
+        parsed = datetime.fromisoformat((value or "").split(";")[0].strip())
+    except ValueError:
+        return None
+    return parsed if parsed.year > 1980 else None
+
+
+def read_video_taken(path: Path, video: Video) -> Taken:
+    apple = parse_video_date(video.tags.get("com.apple.quicktime.creationdate"))
+    if apple and apple.tzinfo:
+        return Taken(apple, Source.VIDEO_OFFSET)
+    if created := parse_video_date(video.tags.get("creation_time")):
+        if created.tzinfo:
+            return Taken(created.astimezone(), Source.VIDEO_UTC)
+        return Taken(created.astimezone(), Source.VIDEO_ASSUMED_ZONE)
+    return _from_file(path)
+
+
+def _from_file(path: Path) -> Taken:
     if named := from_filename(path.name):
         return Taken(named, Source.FILENAME)
     return Taken(datetime.fromtimestamp(path.stat().st_mtime).astimezone(), Source.FILE_MODIFIED)

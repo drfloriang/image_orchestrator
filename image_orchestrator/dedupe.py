@@ -1,4 +1,4 @@
-"""Find images with identical pixels, whatever their metadata, name or file format."""
+"""Find images with identical pixels and videos with identical data, whatever their metadata, name or file format."""
 
 import hashlib
 from collections import defaultdict
@@ -6,6 +6,8 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from PIL import Image, ImageOps, ImageSequence
+
+from . import video
 
 EIGHT_BIT_MODES = {"1", "L", "LA", "P", "PA", "RGB", "RGBA", "RGBX"}
 
@@ -30,19 +32,29 @@ def pixel_hash(path: Path) -> str:
     return digest.hexdigest()
 
 
-def group_duplicates(paths: Iterable[Path], map_fn: Callable = map) -> list[list[Path]]:
-    """Group paths by content. Only images sharing their dimensions need decoding."""
+def group_videos(paths: Iterable[Path], map_fn: Callable = map) -> list[list[Path]]:
+    return group_duplicates(paths, map_fn, video.shape, video.content_hash)
+
+
+def group_duplicates(
+    paths: Iterable[Path], map_fn: Callable = map, shape: Callable = _shape, content: Callable = pixel_hash
+) -> list[list[Path]]:
+    """Group paths by content. Only files sharing their dimensions need to be read completely."""
+    paths = list(paths)
     by_shape = defaultdict(list)
-    for path in paths:
-        by_shape[_shape(path)].append(path)
+    for path, dimensions in zip(paths, map_fn(shape, paths)):
+        by_shape[dimensions].append(path)
     groups = [g for g in by_shape.values() if len(g) == 1]
     candidates = [p for g in by_shape.values() if len(g) > 1 for p in g]
 
     def key(path: Path) -> str:
         try:
-            return pixel_hash(path)
+            return content(path)
+        except video.Stopped:
+            raise
         except Exception:  # undecodable: only byte-identical files count as duplicates
-            return "raw:" + hashlib.sha256(path.read_bytes()).hexdigest()
+            with path.open("rb") as file:
+                return "raw:" + hashlib.file_digest(file, "sha256").hexdigest()
 
     by_hash = defaultdict(list)
     for path, digest in zip(candidates, map_fn(key, candidates)):
