@@ -22,3 +22,9 @@ We do not need any profile or account management.
 The app has to run fully locally on Windows.
 Make sure all licenses are opens-ource.
 There is an executable that you can double-click to start and execute the program.
+
+Videos: Besides images, the input folder may also contain videos. Only images, only videos or a mix of both are accepted; if anything else is in the folder, an error is shown and the folder is refused.
+Images and videos are sorted together by their time stamps into one joint chronological order and share one numbering, for example "image_1.jpg", "image_2.mp4".
+
+A separate check box decides whether all videos are converted to a homogeneous format, by default mp4. H.264 and HEVC videos (most phones) are repackaged as mp4 without quality loss, others are encoded again as H.264 at the same resolution. When the option is unchecked, videos keep their format.
+Deduplication also applies to videos with identical content.

@@ -1,4 +1,4 @@
-"""Sort, rename, deduplicate and homogenize a folder of images, fully locally."""
+"""Sort, rename, deduplicate and homogenize a folder of photos and videos, fully locally."""
 
 import pi_heif
 from PIL import Image

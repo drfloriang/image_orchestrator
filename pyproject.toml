@@ -1,7 +1,7 @@
 [project]
 name = "image-orchestrator"
 version = "0.1.0"
-description = "Sort, rename, deduplicate and homogenize a folder of images, fully locally"
+description = "Sort, rename, deduplicate and homogenize a folder of photos and videos, fully locally"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["pillow>=12", "pi-heif>=1.1"]

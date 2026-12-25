@@ -1,11 +1,14 @@
-"""Find the images in a folder and detect anything that is not an image."""
+"""Find the photos and videos in a folder and detect anything else."""
 
 import re
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from PIL import Image
+
+from . import video
 
 OLD_RECORD_NAME = ".image_orchestrator.json"  # early versions kept it in the output folder
 
@@ -27,11 +30,12 @@ IGNORED_NAMES = {"thumbs.db", "desktop.ini", ".ds_store", OLD_RECORD_NAME}
 @dataclass
 class ScanResult:
     images: list[Path] = field(default_factory=list)
+    videos: list[Path] = field(default_factory=list)
     invalid: list[Path] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
-        return bool(self.images) and not self.invalid
+        return bool(self.images or self.videos) and not self.invalid
 
 
 def natural_key(name: str) -> list:
@@ -53,8 +57,15 @@ def is_image(path: Path) -> bool:
 def scan(folder: Path) -> ScanResult:
     """Check every file directly inside `folder` (subfolders are not searched)."""
     result = ScanResult()
-    for path in sorted(folder.iterdir(), key=lambda p: natural_key(p.name)):
-        if not path.is_file() or path.name.lower() in IGNORED_NAMES:
-            continue
-        (result.images if is_image(path) else result.invalid).append(path)
+
+    def kind(path: Path) -> list[Path]:
+        if is_image(path):
+            return result.images
+        return result.videos if video.probe(path) else result.invalid
+
+    paths = [p for p in folder.iterdir() if p.is_file() and p.name.lower() not in IGNORED_NAMES]
+    paths.sort(key=lambda p: natural_key(p.name))
+    with ThreadPoolExecutor(4) as pool:
+        for path, group in zip(paths, pool.map(kind, paths)):
+            group.append(path)
     return result
