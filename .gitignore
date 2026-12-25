@@ -1,0 +1,12 @@
+# Test workbench: private photos, never commit
+/images_input/
+/images_output/
+
+# Build and environment
+.venv/
+build/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
