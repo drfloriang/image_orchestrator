@@ -1,4 +1,5 @@
 # Image Orchestrator
+![Photos sorted into chronological order](docs/cover.png)
 
 Sorts a folder of photos and videos by the time they were taken, renames them in one joint order (`image_1.jpg`,
 `image_2.mp4`, ...), removes duplicates and converts photos and videos to one format each. It runs entirely on your
