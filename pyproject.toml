@@ -1,0 +1,24 @@
+[project]
+name = "image-orchestrator"
+version = "0.1.0"
+description = "Sort, rename, deduplicate and homogenize a folder of images, fully locally"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pillow>=12", "pi-heif>=1.1"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pyinstaller"]
+
+[project.gui-scripts]
+image-orchestrator = "image_orchestrator.__main__:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["image_orchestrator"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
